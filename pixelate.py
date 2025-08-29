@@ -22,6 +22,12 @@ from PIL import Image
 from DMC import DMC
 from SVG import SVG
 
+# 设置PIL的最大像素限制（默认约1.79亿像素）
+# 如果需要处理更大的图像，可以设置为None完全禁用，或设置更大的值
+MAX_PIXELS = 178956970  # PIL默认的安全限制
+# Image.MAX_IMAGE_PIXELS = None  # 完全禁用限制（谨慎使用）
+Image.MAX_IMAGE_PIXELS = MAX_PIXELS
+
 def get_neighbours(pos, matrix):
     rows = len(matrix)
     cols = len(matrix[0]) if rows else 0
@@ -54,9 +60,20 @@ im = Image.open(input_file_name)
 
 # c
 
+# 检查图像大小，如果超过PIL的安全限制则缩放到极限尺寸
+current_pixels = im.size[0] * im.size[1]
+if current_pixels > MAX_PIXELS:
+    # 计算缩放比例，使图像刚好达到极限尺寸
+    scale = (MAX_PIXELS / current_pixels) ** 0.5
+    new_size = (int(im.size[0] * scale), int(im.size[1] * scale))
+    print(f"图像太大 ({im.size[0]}x{im.size[1]} = {current_pixels:,}像素)")
+    print(f"正在缩放到极限尺寸 {new_size[0]}x{new_size[1]} ≈ {MAX_PIXELS:,}像素...")
+    im = im.resize(new_size, Image.LANCZOS)
+    print(f"缩放完成: {im.size[0]}x{im.size[1]} = {im.size[0]*im.size[1]:,}像素")
+
 new_width  = 1000
 pixelSize = int(new_width / int(count))
-new_height = new_width * im.size[1] / im.size[0]
+new_height = int(new_width * im.size[1] / im.size[0])
 im = im.resize((new_width, new_height), Image.NEAREST)
 
 # 1, 2
